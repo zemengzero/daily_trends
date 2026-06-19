@@ -18,7 +18,11 @@ from trend_watch.collectors.weibo import collect_weibo_hot
 from trend_watch.collectors.xiaohongshu_csv import load_xiaohongshu_csv
 from trend_watch.collectors.baidu_csv import load_baidu_csv
 from trend_watch.collectors.douyin_csv import load_douyin_csv
-from trend_watch.collectors.trending_search import collect_platform_trending
+from trend_watch.collectors.rsshub import (
+    collect_xiaohongshu,
+    collect_douyin,
+    collect_rsshub_default,
+)
 
 # ── 处理器 ──
 from trend_watch.processors.cleaner import clean_items
@@ -129,33 +133,36 @@ def collect_all(config: dict, keywords: list[str] | None = None) -> list[dict]:
         except Exception as e:
             logger.error("抖音 CSV 异常: %s", e)
 
-    # 小红书搜索采集
-    if sources.get("xiaohongshu_search", {}).get("enabled", False):
+    # 小红书 RSS Hub / 百度搜索
+    if sources.get("xiaohongshu_rsshub", {}).get("enabled", False):
         try:
-            cfg = sources["xiaohongshu_search"]
-            items = collect_platform_trending(
-                platform="xiaohongshu",
-                keywords=keywords,
-                max_results=cfg.get("max_results", 20),
-            )
+            cfg = sources["xiaohongshu_rsshub"]
+            items = collect_xiaohongshu(cfg)
             raw_items.extend(items)
-            logger.info("小红书搜索: %d 条", len(items))
+            logger.info("小红书(RSS/搜索): %d 条", len(items))
         except Exception as e:
-            logger.error("小红书搜索异常: %s", e)
+            logger.error("小红书采集异常: %s", e)
 
-    # 抖音搜索采集
-    if sources.get("douyin_search", {}).get("enabled", False):
+    # 抖音 RSS Hub（需 Cookie，默认关闭）
+    if sources.get("douyin_rsshub", {}).get("enabled", False):
         try:
-            cfg = sources["douyin_search"]
-            items = collect_platform_trending(
-                platform="douyin",
-                keywords=keywords,
-                max_results=cfg.get("max_results", 20),
-            )
+            cfg = sources["douyin_rsshub"]
+            items = collect_douyin(cfg)
             raw_items.extend(items)
-            logger.info("抖音搜索: %d 条", len(items))
+            logger.info("抖音(RSSHub): %d 条", len(items))
         except Exception as e:
-            logger.error("抖音搜索异常: %s", e)
+            logger.error("抖音采集异常: %s", e)
+
+    # RSS Hub 默认中文趋势路由
+    if sources.get("rsshub_defaults", {}).get("enabled", False):
+        try:
+            cfg = sources["rsshub_defaults"]
+            routes = cfg.get("routes", [])
+            items = collect_rsshub_default(enabled_routes=routes if routes else None)
+            raw_items.extend(items)
+            logger.info("RSS Hub 默认路由: %d 条", len(items))
+        except Exception as e:
+            logger.error("RSS Hub 默认路由异常: %s", e)
 
     return raw_items
 

@@ -20,15 +20,28 @@ sources:
     enabled: true
     path: "data/manual_uploads/douyin.csv"
 
-  xiaohongshu_search:
+  xiaohongshu_rsshub:
     enabled: false
-    platform: "xiaohongshu"
-    max_results: 20
+    label: "小红书 RSS Hub (需 Cookie)"
+    user_ids: []
+    max_results: 30
 
-  douyin_search:
+  douyin_rsshub:
     enabled: false
-    platform: "douyin"
-    max_results: 20
+    label: "抖音 RSS Hub (需 Cookie)"
+    user_ids: []
+    max_results: 30
+
+  rsshub_defaults:
+    enabled: true
+    label: "RSS Hub 中文趋势路由"
+    routes:
+      - baidu_top
+      - huxiu
+      - 36kr
+      - gelonghui
+      - cls
+      - juejin
 
 keywords:
   path: "keywords.txt"
