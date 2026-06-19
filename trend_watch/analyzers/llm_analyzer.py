@@ -1,4 +1,7 @@
-"""LLM 分析模块（第二阶段启用）。"""
+"""LLM 分析模块。
+
+支持 OpenAI 和 DeepSeek API。DeepSeek API 兼容 OpenAI 格式。
+"""
 
 import json
 import logging
@@ -6,6 +9,12 @@ import os
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+# API 端点映射
+API_BASE_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+}
 
 SYSTEM_PROMPT = """你是中国市场趋势分析师和早期创业顾问。
 
@@ -42,27 +51,30 @@ def analyze_with_llm(
         logger.info("LLM 分析未启用")
         return None
 
-    provider = llm_config.get("provider", "openai")
-    model = llm_config.get("model", "gpt-4.1-mini")
-    api_key_env = llm_config.get("api_key_env", "OPENAI_API_KEY")
+    provider = llm_config.get("provider", "deepseek")
+    model = llm_config.get("model", "deepseek-chat")
+    api_key_env = llm_config.get("api_key_env", "DEEPSEEK_API_KEY")
 
     api_key = os.environ.get(api_key_env)
     if not api_key:
         logger.warning("LLM API Key 未设置 (环境变量: %s)", api_key_env)
         return None
 
+    base_url = llm_config.get("base_url", API_BASE_URLS.get(provider))
+
     # 仅分析 Top 20
     top_topics = topic_features[:20]
+
+    if not top_topics:
+        logger.info("无话题数据，跳过 LLM 分析")
+        return None
 
     topics_text = _format_topics_for_llm(top_topics)
 
     try:
-        if provider == "openai":
-            result = _call_openai(api_key, model, topics_text)
-        else:
-            logger.warning("不支持的 LLM provider: %s", provider)
-            return None
-
+        result = _call_llm(api_key, model, topics_text, base_url,
+                          temperature=llm_config.get("temperature", 0.7),
+                          max_tokens=llm_config.get("max_tokens", 4000))
         return _parse_llm_result(result, top_topics)
     except Exception as e:
         logger.error("LLM 分析出错: %s", e)
@@ -73,23 +85,36 @@ def _format_topics_for_llm(topic_features: list[dict]) -> str:
     """格式化话题列表供 LLM 分析。"""
     lines = []
     for i, feat in enumerate(topic_features, 1):
+        keywords = feat.get("matched_keywords", [])
+        kw_str = ", ".join(keywords) if keywords else "无"
+
         lines.append(
             f"{i}. {feat.get('topic', '')} "
             f"[热度={feat.get('avg_heat', 0):.0f}, "
             f"趋势分={feat.get('trend_score', 0)}, "
             f"平台={', '.join(feat.get('platforms', []))}, "
             f"连续={feat.get('active_days', 0)}天, "
-            f"商业化={feat.get('business_level', 'N/A')}]"
+            f"商业化={feat.get('business_level', 'N/A')}, "
+            f"类型={feat.get('topic_type', 'N/A')}, "
+            f"需求={feat.get('demand_level', 'N/A')}, "
+            f"匹配关键词: {kw_str}]"
         )
     return "\n".join(lines)
 
 
-def _call_openai(api_key: str, model: str, topics_text: str) -> str:
-    """调用 OpenAI API。"""
+def _call_llm(
+    api_key: str,
+    model: str,
+    topics_text: str,
+    base_url: str,
+    temperature: float = 0.7,
+    max_tokens: int = 4000,
+) -> str:
+    """调用 LLM API (OpenAI 兼容格式)。"""
     import requests
 
     response = requests.post(
-        "https://api.openai.com/v1/chat/completions",
+        f"{base_url}/chat/completions",
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -100,10 +125,10 @@ def _call_openai(api_key: str, model: str, topics_text: str) -> str:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": f"请分析以下话题：\n\n{topics_text}"},
             ],
-            "temperature": 0.7,
-            "max_tokens": 2000,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
         },
-        timeout=60,
+        timeout=120,
     )
     response.raise_for_status()
     data = response.json()
@@ -130,5 +155,5 @@ def _parse_llm_result(
             results = [results]
         return results
     except (json.JSONDecodeError, ValueError) as e:
-        logger.warning("LLM 结果解析失败: %s", e)
+        logger.warning("LLM 结果 JSON 解析失败: %s，返回原文", e)
         return [{"raw": llm_text}]

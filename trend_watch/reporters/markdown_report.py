@@ -28,6 +28,11 @@ def generate_daily_report(
         reverse=True,
     )[:top_n]
 
+    # 提取 LLM 分析结果
+    llm_analysis = None
+    if topic_features and topic_features[0].get("llm_analysis"):
+        llm_analysis = topic_features[0]["llm_analysis"]
+
     # 各类话题分组
     high_business = [t for t in sorted_topics if t.get("business_level") in ("高", "中")]
     social_emotion = [t for t in sorted_topics if t.get("topic_type") == "社会情绪"]
@@ -42,6 +47,7 @@ def generate_daily_report(
         social_emotion=social_emotion,
         not_recommended=not_recommended,
         tool_demand=tool_demand,
+        llm_analysis=llm_analysis,
     )
     return report
 
@@ -67,6 +73,7 @@ def _build_report(
     social_emotion: list[dict],
     not_recommended: list[dict],
     tool_demand: list[dict],
+    llm_analysis: list[dict] | None = None,
 ) -> str:
     """组装日报内容。"""
     lines = [
@@ -155,6 +162,38 @@ def _build_report(
         for t in tool_demand[:3]:
             lines.append(f"- **{t.get('topic', '')}**：适合做 AI 工具、脚本或自动化网站")
         lines.append(f"")
+
+    # AI 深度分析（LLM）
+    if llm_analysis:
+        lines.append(f"## 7. AI 深度分析")
+        lines.append(f"")
+        lines.append(f"> 以下由 DeepSeek 自动生成")
+        lines.append(f"")
+        for item in llm_analysis:
+            topic = item.get("topic", "")
+            trend_type = item.get("trend_type", "")
+            target_users = item.get("target_users", [])
+            pain_point = item.get("pain_point", "")
+            monetization_paths = item.get("monetization_paths", [])
+            risk = item.get("risk", "")
+            next_action = item.get("next_action", "")
+
+            if topic:
+                lines.append(f"### {topic}")
+                lines.append(f"")
+            if trend_type:
+                lines.append(f"- **趋势类型**：{trend_type}")
+            if target_users:
+                lines.append(f"- **目标用户**：{', '.join(target_users)}")
+            if pain_point:
+                lines.append(f"- **痛点**：{pain_point}")
+            if monetization_paths:
+                lines.append(f"- **变现路径**：{', '.join(monetization_paths)}")
+            if risk:
+                lines.append(f"- **风险**：{risk}")
+            if next_action:
+                lines.append(f"- **下一步动作**：{next_action}")
+            lines.append(f"")
 
     lines.append(f"---")
     lines.append(f"")
