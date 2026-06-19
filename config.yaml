@@ -5,7 +5,7 @@ project:
 sources:
   weibo_hot:
     enabled: true
-    url: "https://s.weibo.com/top/summary/"
+    url: "https://weibo.com/ajax/side/hotSearch"
     request_interval_seconds: 5
 
   xiaohongshu_csv:
@@ -25,11 +25,11 @@ keywords:
 
 scoring:
   trend:
-    heat_weight: 0.30
-    rank_growth_weight: 0.30
-    active_days_weight: 0.15
-    cross_platform_weight: 0.15
-    business_weight: 0.10
+    heat: 0.30
+    rank_growth: 0.30
+    active_days: 0.15
+    cross_platform: 0.15
+    business: 0.10
 
 report:
   output_dir: "reports/daily"
