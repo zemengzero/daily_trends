@@ -10,7 +10,7 @@ logs/*.log
 data/raw/*.jsonl
 data/processed/*.csv
 data/processed/*.jsonl
-data/manual_uploads/*.csv
+data/manual_uploads/*_user.csv
 reports/daily/*.md
 reports/weekly/*.md
 !reports/daily/.gitkeep

@@ -18,6 +18,7 @@ from trend_watch.collectors.weibo import collect_weibo_hot
 from trend_watch.collectors.xiaohongshu_csv import load_xiaohongshu_csv
 from trend_watch.collectors.baidu_csv import load_baidu_csv
 from trend_watch.collectors.douyin_csv import load_douyin_csv
+from trend_watch.collectors.trending_search import collect_platform_trending
 
 # ── 处理器 ──
 from trend_watch.processors.cleaner import clean_items
@@ -85,8 +86,10 @@ def load_keywords(file_path: str) -> list[str]:
     return keywords
 
 
-def collect_all(config: dict) -> list[dict]:
+def collect_all(config: dict, keywords: list[str] | None = None) -> list[dict]:
     """从所有启用的数据源采集数据。"""
+    if keywords is None:
+        keywords = []
     raw_items = []
     sources = config.get("sources", {})
 
@@ -125,6 +128,34 @@ def collect_all(config: dict) -> list[dict]:
             logger.info("抖音 CSV: %d 条", len(items))
         except Exception as e:
             logger.error("抖音 CSV 异常: %s", e)
+
+    # 小红书搜索采集
+    if sources.get("xiaohongshu_search", {}).get("enabled", False):
+        try:
+            cfg = sources["xiaohongshu_search"]
+            items = collect_platform_trending(
+                platform="xiaohongshu",
+                keywords=keywords,
+                max_results=cfg.get("max_results", 20),
+            )
+            raw_items.extend(items)
+            logger.info("小红书搜索: %d 条", len(items))
+        except Exception as e:
+            logger.error("小红书搜索异常: %s", e)
+
+    # 抖音搜索采集
+    if sources.get("douyin_search", {}).get("enabled", False):
+        try:
+            cfg = sources["douyin_search"]
+            items = collect_platform_trending(
+                platform="douyin",
+                keywords=keywords,
+                max_results=cfg.get("max_results", 20),
+            )
+            raw_items.extend(items)
+            logger.info("抖音搜索: %d 条", len(items))
+        except Exception as e:
+            logger.error("抖音搜索异常: %s", e)
 
     return raw_items
 
@@ -238,7 +269,7 @@ def main():
     keywords = load_keywords(keywords_path)
 
     # 2. 采集数据
-    raw_items = collect_all(config)
+    raw_items = collect_all(config, keywords)
     if not raw_items:
         logger.warning("未采集到任何数据，将生成空报告")
 

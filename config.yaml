@@ -17,8 +17,18 @@ sources:
     path: "data/manual_uploads/baidu_index.csv"
 
   douyin_csv:
-    enabled: false
+    enabled: true
     path: "data/manual_uploads/douyin.csv"
+
+  xiaohongshu_search:
+    enabled: false
+    platform: "xiaohongshu"
+    max_results: 20
+
+  douyin_search:
+    enabled: false
+    platform: "douyin"
+    max_results: 20
 
 keywords:
   path: "keywords.txt"
