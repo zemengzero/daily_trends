@@ -1,0 +1,59 @@
+project:
+  name: "China Trend Watch"
+  timezone: "Asia/Shanghai"
+
+sources:
+  weibo_hot:
+    enabled: true
+    url: "https://s.weibo.com/top/summary/"
+    request_interval_seconds: 5
+
+  xiaohongshu_csv:
+    enabled: true
+    path: "data/manual_uploads/xiaohongshu.csv"
+
+  baidu_csv:
+    enabled: true
+    path: "data/manual_uploads/baidu_index.csv"
+
+  douyin_csv:
+    enabled: false
+    path: "data/manual_uploads/douyin.csv"
+
+keywords:
+  path: "keywords.txt"
+
+scoring:
+  trend:
+    heat_weight: 0.30
+    rank_growth_weight: 0.30
+    active_days_weight: 0.15
+    cross_platform_weight: 0.15
+    business_weight: 0.10
+
+report:
+  output_dir: "reports/daily"
+  top_n: 20
+  language: "zh-CN"
+
+llm:
+  enabled: false
+  provider: "openai"
+  model: "gpt-4.1-mini"
+  api_key_env: "OPENAI_API_KEY"
+
+delivery:
+  email:
+    enabled: false
+    to: "your_email@example.com"
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+
+  notion:
+    enabled: false
+    api_key_env: "NOTION_API_KEY"
+    database_id: ""
+
+  feishu:
+    enabled: false
+    webhook_url: ""
